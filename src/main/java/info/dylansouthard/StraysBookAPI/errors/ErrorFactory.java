@@ -96,6 +96,10 @@ public interface ErrorFactory {
         return of(ErrorCodes.USER_NOT_FOUND, ErrorMessages.USER_NOT_FOUND, 404);
     }
 
+    public static AppException missingImage() {
+        return of(ErrorCodes.MISSING_IMAGE, ErrorMessages.MISSING_IMAGE, 400);
+    }
+
     public static final Map<String, Supplier<AppException>> errorMap = Map.ofEntries(
         Map.entry("ANIMAL_NOT_FOUND", ErrorFactory::animalNotFound),
         Map.entry("ANIMAL_NOT_ON_WATCHLIST", ErrorFactory::animalNotOnWatchlist),
@@ -118,7 +122,8 @@ public interface ErrorFactory {
         Map.entry("NO_VACCINATION_FOUND", ErrorFactory::noVaccinationFound),
         Map.entry("RECENT_CARE_EVENT_EXISTS", ErrorFactory::recentCareEventExists),
         Map.entry("UPLOAD_ERROR", ErrorFactory::uploadError),
-        Map.entry("USER_NOT_FOUND", ErrorFactory::userNotFound)
+        Map.entry("USER_NOT_FOUND", ErrorFactory::userNotFound),
+        Map.entry("MISSING_IMAGE", ErrorFactory::missingImage)
     );
 
     static AppException getErrorOfType(String code) {

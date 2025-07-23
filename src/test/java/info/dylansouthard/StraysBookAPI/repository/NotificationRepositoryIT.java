@@ -1,14 +1,13 @@
 package info.dylansouthard.StraysBookAPI.repository;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import info.dylansouthard.StraysBookAPI.config.DummyTestData;
+import info.dylansouthard.StraysBookAPI.common.BaseNotificationTest;
 import info.dylansouthard.StraysBookAPI.constants.PaginationConsts;
 import info.dylansouthard.StraysBookAPI.model.enums.ConditionType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;
 import info.dylansouthard.StraysBookAPI.model.notification.AlertNotification;
 import info.dylansouthard.StraysBookAPI.model.notification.Notification;
 import info.dylansouthard.StraysBookAPI.model.notification.UpdateNotification;
-import info.dylansouthard.StraysBookAPI.model.user.User;
 import info.dylansouthard.StraysBookAPI.testutils.TestConveniences;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
@@ -25,13 +24,12 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Transactional
-public class NotificationRepositoryIT extends RepositoryIT {
+public class NotificationRepositoryIT extends BaseNotificationTest {
 
     private static final Logger logger = LoggerFactory.getLogger(NotificationRepositoryIT.class);
 
     //region CREATE =======================================
     @Test
-    @Transactional
     public void When_SavingNotification_Expect_NotificationIsRetrievable() {
         UpdateNotification notification = constructValidConditionUpdateNotification();
         notification.setNewValue(ConditionType.UNDERFED.name());
@@ -58,38 +56,34 @@ public class NotificationRepositoryIT extends RepositoryIT {
 
     @Test
     public void When_FetchingUpdateNotifications_Expect_NotificationsAreRetrievable() throws IOException {
-        User registerUser = userRepository.save(DummyTestData.createUser());
-        User queryUser = userRepository.save(new User("Happy Sappy", "happpysappy@email.com"));
-        List<Animal> animals = constructAndSaveValidAnimals();
-        List<Long> allAnimalIds = animals.stream().map(Animal::getId).toList();
-        List<UpdateNotification> allNotifications = constructAndSaveDummyNotifications(animals, registerUser, UpdateNotification.class);
-        List<UpdateNotification> notificationsForAnimalOne = allNotifications.stream().filter(n -> n.getAnimals().contains(animals.get(0))).toList();
+        List<UpdateNotification> allNotifications = allUpdateNotifications;
+        List<UpdateNotification> notificationsForAnimalOne = getNotificationsForAnimalOne(UpdateNotification.class);
         LocalDateTime lastChecked = LocalDateTime.now().minusDays(50);
 
         Page<UpdateNotification> rNotifications = notificationRepository.findUpdateNotifications(
                 allAnimalIds,
                 queryUser.getId(),
                 lastChecked,
-                PaginationConsts.notificationPageable(0)
+                PaginationConsts.notificationPageable()
         );
 
         Page<UpdateNotification> sameUserNotifications = notificationRepository.findUpdateNotifications(
                 allAnimalIds,
                 registerUser.getId(),
                 lastChecked,
-                PaginationConsts.notificationPageable(0)
+                PaginationConsts.notificationPageable()
         );
 
         Page<UpdateNotification> unknownAnimalNotifications = notificationRepository.findUpdateNotifications(
                 List.of(678L),
                 registerUser.getId(),
                 lastChecked,
-                PaginationConsts.notificationPageable(0)
+                PaginationConsts.notificationPageable()
         );
 
         int expectedPageNum = TestConveniences.getTotalPages(allNotifications.size(), PaginationConsts.DEFAULT_NOTIFICATION_PAGE_SIZE);
 
-        Page<Notification> notificationsForAnimal = notificationRepository.findNotificationsForAnimal(allAnimalIds.getFirst(), PaginationConsts.notificationForAnimalProfile(0));
+        Page<Notification> notificationsForAnimal = notificationRepository.findNotificationsForAnimal(allAnimalIds.getFirst(), PaginationConsts.notificationForAnimalProfile());
 
         assertAll(
                 "find notification assertions",
@@ -136,13 +130,8 @@ public class NotificationRepositoryIT extends RepositoryIT {
 
     @Test
     public void When_FetchingAlertNotifications_Expect_NotificationsAreRetrievable() throws IOException {
-        User registerUser = userRepository.save(DummyTestData.createUser());
-        User queryUser = userRepository.save(new User("Happy Sappy", "happpysappy@email.com"));
-        List<Animal> animals = constructAndSaveValidAnimals();
-
-        List<Long> allAnimalIds = animals.stream().map(Animal::getId).toList();
         LocalDateTime lastChecked = LocalDateTime.now().minusDays(10);
-        List<AlertNotification> allNotifications = constructAndSaveDummyNotifications(animals, registerUser, AlertNotification.class);
+        List<AlertNotification> allNotifications = allAlertNotifications;
         List<AlertNotification> recentNotifications = allNotifications.stream()
                 .filter(n -> n.getCreatedAt().isAfter(lastChecked))
                 .toList();
@@ -169,7 +158,7 @@ public class NotificationRepositoryIT extends RepositoryIT {
 
         int expectedPageNum = TestConveniences.getTotalPages(allNotifications.size(), PaginationConsts.HP_NOTIFICATION_PAGE_SIZE);
 
-        Page<Notification> notificationsForAnimal = notificationRepository.findNotificationsForAnimal(allAnimalIds.getFirst(), PaginationConsts.notificationForAnimalProfile(0));
+        Page<Notification> notificationsForAnimal = notificationRepository.findNotificationsForAnimal(allAnimalIds.getFirst(), PaginationConsts.notificationForAnimalProfile());
 
         assertAll(
                 "find notification assertions",

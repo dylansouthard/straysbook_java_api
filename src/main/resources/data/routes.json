@@ -48,6 +48,13 @@
         "_path": "/api/auth/revoke-all",
         "methods": ["DELETE"]
       }
+    },
+    "notifications": {
+      "_base": "/api/notifications",
+      "sync": {
+        "_path": "/api/notifications/sync",
+        "methods": ["GET"]
+      }
     }
   }
 }

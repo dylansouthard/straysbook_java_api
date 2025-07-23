@@ -20,4 +20,8 @@ public class ApiRoutes {
         public static final String REVOKE = "/api/auth/revoke";
         public static final String REVOKE_ALL = "/api/auth/revoke-all";
     }
+    public static class NOTIFICATIONS {
+        public static final String BASE = "/api/notifications";
+        public static final String SYNC = "/api/notifications/sync";
+    }
 }

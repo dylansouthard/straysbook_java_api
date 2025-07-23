@@ -13,6 +13,7 @@ import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -45,6 +46,9 @@ public abstract class Notification extends UserRegisteredDBEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "new_value", columnDefinition = "jsonb")
     protected JsonNode newValue;
+
+    @Column(nullable = false)
+    private LocalDateTime notificationDate;
 
     public void addAnimal(Animal animal) {
         animals.add(animal);
@@ -86,4 +90,10 @@ public abstract class Notification extends UserRegisteredDBEntity {
         this.newValue = JsonHelper.convertToJsonNode(rawValue);
     }
 
+    @PrePersist
+    public void prePersist() {
+        if (notificationDate == null) {
+            notificationDate = createdAt != null ? createdAt : LocalDateTime.now();
+        }
+    }
 }

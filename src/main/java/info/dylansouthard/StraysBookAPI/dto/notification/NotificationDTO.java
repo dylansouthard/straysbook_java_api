@@ -1,4 +1,4 @@
-package info.dylansouthard.StraysBookAPI.dto;
+package info.dylansouthard.StraysBookAPI.dto.notification;
 
 import info.dylansouthard.StraysBookAPI.dto.careEvent.CareEventSummaryDTO;
 import info.dylansouthard.StraysBookAPI.dto.friendo.AnimalSummaryMinDTO;
@@ -95,11 +95,29 @@ public class NotificationDTO {
     private LocalDateTime createdAt;
 
     @Schema(
+            description = "Timestamp when the check was returned, in ISO 8601 format",
+            example = "2025-03-16T14:30:00",
+            nullable = true,
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            type = "string",
+            format = "date-time"
+    )
+    private LocalDateTime returnedAt;
+
+    @Schema(
             description = "Optional notes or comments about the notification",
             example = "Animal showed improvement after treatment.",
             nullable = true,
             requiredMode = Schema.RequiredMode.NOT_REQUIRED
     )
     private String notes;
+
+    @Schema(
+            description = "Date and time the event occurred or is considered to have occurred (may differ from createdAt if backdated or scheduled)",
+            example = "2025-06-24T09:00:00",
+            nullable = false,
+            requiredMode = Schema.RequiredMode.REQUIRED
+    )
+    private LocalDateTime notificationDate;
 
 }

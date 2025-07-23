@@ -21,6 +21,7 @@ import info.dylansouthard.StraysBookAPI.util.updaters.AnimalUpdater;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -51,10 +52,16 @@ public class AnimalService {
     private CareEventMapper careEventMapper;
 
 
-    public AnimalDTO createAnimal(CreateAnimalDTO createDTO, User user){
+    public AnimalDTO createAnimal(CreateAnimalDTO createDTO, MultipartFile image, User user){
         if (createDTO == null) {
             throw ErrorFactory.invalidCreate();
         }
+
+        if (image == null || image.isEmpty()) throw ErrorFactory.missingImage();
+
+
+
+
         try {
             Animal animal = animalMapper.fromCreateAnimalDTO(createDTO);
             animal.setRegisteredBy(user);

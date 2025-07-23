@@ -19,8 +19,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     JOIN n.animals a
     WHERE a.id IN :animalIds
     AND (n.registeredBy IS NULL OR n.registeredBy.id != :queryUserId)
-    AND n.createdAt > :lastChecked
-    ORDER BY n.createdAt DESC
+    AND n.notificationDate > :lastChecked
+    ORDER BY n.notificationDate DESC
     """)
     Page<UpdateNotification> findUpdateNotifications(
             @Param("animalIds") List<Long> animalIds,
@@ -33,7 +33,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         JOIN n.animals a
         WHERE a.id IN :animalIds
         AND (n.registeredBy IS NULL OR n.registeredBy.id != :queryUserId)
-        AND n.createdAt > :lastChecked
+        AND n.notificationDate > :lastChecked
         ORDER BY n.priority DESC
     """)
     List<AlertNotification> findAlertNotifications(
@@ -46,7 +46,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         SELECT n FROM Notification n
         JOIN n.animals a
         WHERE a.id = :animalId
-        ORDER BY n.createdAt DESC
+        ORDER BY n.notificationDate DESC
         """)
     Page<Notification> findNotificationsForAnimal(
             @Param("animalId") Long animalId,

@@ -1,7 +1,7 @@
 package info.dylansouthard.StraysBookAPI.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import info.dylansouthard.StraysBookAPI.BaseDBTest;
+import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.cases.AnimalUpdateTestCase;
 import info.dylansouthard.StraysBookAPI.constants.ApiRoutes;
 import info.dylansouthard.StraysBookAPI.dto.friendo.CreateAnimalDTO;

@@ -1,10 +1,15 @@
-package info.dylansouthard.StraysBookAPI;
+package info.dylansouthard.StraysBookAPI.common;
 
+import info.dylansouthard.StraysBookAPI.BaseTestContainer;
 import info.dylansouthard.StraysBookAPI.config.DummyTestData;
 import info.dylansouthard.StraysBookAPI.model.CareEvent;
+import info.dylansouthard.StraysBookAPI.model.enums.AnimalType;
 import info.dylansouthard.StraysBookAPI.model.enums.CareEventType;
+import info.dylansouthard.StraysBookAPI.model.enums.NotificationContentType;
+import info.dylansouthard.StraysBookAPI.model.enums.SexType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;
 import info.dylansouthard.StraysBookAPI.model.notification.Notification;
+import info.dylansouthard.StraysBookAPI.model.notification.UpdateNotification;
 import info.dylansouthard.StraysBookAPI.model.user.User;
 import info.dylansouthard.StraysBookAPI.repository.*;
 import info.dylansouthard.StraysBookAPI.testutils.NotificationLoader;
@@ -17,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 
-public class BaseDBTest extends BaseTestContainer{
+public class BaseDBTest extends BaseTestContainer {
     @PersistenceContext
     protected EntityManager entityManager;
 
@@ -45,6 +50,22 @@ public class BaseDBTest extends BaseTestContainer{
     @Autowired
     protected VaccinationRepository vaccinationRepository;
 
+    protected List<Animal> constructValidAnimals() {
+        Animal animal1 = new Animal(AnimalType.CAT, SexType.FEMALE, "SabiSabi");
+        Animal animal2 = new Animal(AnimalType.CAT, SexType.FEMALE, "Ame-chan");
+        return List.of(animal1, animal2);
+    }
+
+    protected List<Animal> constructAndSaveValidAnimals() {
+        List<Animal> animals = constructValidAnimals();
+        for (Animal animal : animals) {animalRepository.saveAndFlush(animal);}
+        return animals;
+    }
+
+    protected UpdateNotification constructValidConditionUpdateNotification() {
+        List<Animal> animals = constructAndSaveValidAnimals();
+        return new UpdateNotification(NotificationContentType.CONDITION_UPDATE, animals);
+    }
 
     protected CareEvent addAnimalAndSave(CareEvent event, Animal animal) {
         event.getAnimals().add(animal);

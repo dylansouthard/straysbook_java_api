@@ -33,4 +33,5 @@ public class PaginatedResponseDTO<T> {
 
     @Schema(description = "Indicates if there is a previous page", example = "false", requiredMode = Schema.RequiredMode.REQUIRED)
     private boolean hasPrevious;
+
 }

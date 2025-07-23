@@ -25,4 +25,5 @@ public interface ErrorMessages {
     String RECENT_CARE_EVENT_EXISTS = "A similar care event has been registered for this litter by the same user within the past two hours. Please try again later.";
     String UPLOAD_ERROR = "Failed to upload or convert the image. Please try again.";
     String USER_NOT_FOUND = "No user found.";
+    String MISSING_IMAGE = "Image is required for this action.";
 }

@@ -1,6 +1,6 @@
 package info.dylansouthard.StraysBookAPI.service;
 
-import info.dylansouthard.StraysBookAPI.BaseDBTest;
+import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.config.DummyTestData;
 import info.dylansouthard.StraysBookAPI.dto.user.AuthTokenDTO;
 import info.dylansouthard.StraysBookAPI.dto.user.AuthTokenPairDTO;

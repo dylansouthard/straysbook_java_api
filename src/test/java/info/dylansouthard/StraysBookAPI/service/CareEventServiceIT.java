@@ -1,6 +1,6 @@
 package info.dylansouthard.StraysBookAPI.service;
 
-import info.dylansouthard.StraysBookAPI.BaseDBTest;
+import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.model.CareEvent;
 import info.dylansouthard.StraysBookAPI.model.enums.CareEventType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;

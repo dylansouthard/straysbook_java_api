@@ -153,5 +153,12 @@
       "th": "ไม่พบบัญชีผู้ใช่นี้"
     },
     "status": 404
+  },
+  "MISSING_IMAGE": {
+    "message": {
+      "en": "Image is required for this action.",
+      "th": "จำเป็นต้องมีรูปภาพสำหรับการดำเนินการนี้"
+    },
+    "status": 400
   }
 }

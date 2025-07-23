@@ -25,4 +25,5 @@ public interface ErrorCodes {
     String RECENT_CARE_EVENT_EXISTS = "RECENT_CARE_EVENT_EXISTS";
     String UPLOAD_ERROR = "UPLOAD_ERROR";
     String USER_NOT_FOUND = "USER_NOT_FOUND";
+    String MISSING_IMAGE = "MISSING_IMAGE";
 }

@@ -1,8 +1,8 @@
 package info.dylansouthard.StraysBookAPI.mapper;
 
-import info.dylansouthard.StraysBookAPI.BaseDBTest;
+import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.config.DummyTestData;
-import info.dylansouthard.StraysBookAPI.dto.NotificationDTO;
+import info.dylansouthard.StraysBookAPI.dto.notification.NotificationDTO;
 import info.dylansouthard.StraysBookAPI.dto.common.PaginatedResponseDTO;
 import info.dylansouthard.StraysBookAPI.model.enums.NotificationContentType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;
@@ -70,19 +70,19 @@ public class NotificationMapperTest extends BaseDBTest {
     @Test
     void shouldMapPageToPaginatedResponseDTO() {
         // Create concrete notifications
-        Notification notification1 = new UpdateNotification();
+        UpdateNotification notification1 = new UpdateNotification();
         notification1.setId(1L);
-        Notification notification2 = new UpdateNotification();
+        UpdateNotification notification2 = new UpdateNotification();
         notification2.setId(2L);
 
         // Create a list of notifications
-        List<Notification> notifications = List.of(notification1, notification2);
+        List<UpdateNotification> notifications = List.of(notification1, notification2);
 
         // Use PageRequest to correctly specify the page size
         PageRequest pageRequest = PageRequest.of(0, 10); // First page, size 10
 
         // Use the correct total number of elements and simulate a single page
-        Page<Notification> notificationPage = new PageImpl<>(notifications, pageRequest, notifications.size());
+        Page<UpdateNotification> notificationPage = new PageImpl<>(notifications, pageRequest, notifications.size());
 
         // Map to PaginatedResponseDTO using the mapper
         PaginatedResponseDTO<NotificationDTO> response = notificationMapper.toPaginatedResponseDTO(notificationPage);
