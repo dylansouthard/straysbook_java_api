@@ -1,19 +1,19 @@
 package info.dylansouthard.StraysBookAPI.service;
 
-import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.cases.AnimalUpdateTestCase;
+import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.config.DummyTestData;
-import info.dylansouthard.StraysBookAPI.dto.friendo.AnimalDTO;
-import info.dylansouthard.StraysBookAPI.dto.friendo.AnimalSummaryDTO;
-import info.dylansouthard.StraysBookAPI.dto.friendo.CreateAnimalDTO;
-import info.dylansouthard.StraysBookAPI.dto.friendo.UpdateAnimalDTO;
+import info.dylansouthard.StraysBookAPI.dto.friendo.*;
 import info.dylansouthard.StraysBookAPI.errors.ErrorFactory;
 import info.dylansouthard.StraysBookAPI.mapper.AnimalMapper;
+import info.dylansouthard.StraysBookAPI.model.CareEvent;
 import info.dylansouthard.StraysBookAPI.model.enums.AnimalType;
+import info.dylansouthard.StraysBookAPI.model.enums.CareEventType;
 import info.dylansouthard.StraysBookAPI.model.enums.SexType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;
 import info.dylansouthard.StraysBookAPI.model.shared.GeoSchema;
 import info.dylansouthard.StraysBookAPI.model.user.User;
+import info.dylansouthard.StraysBookAPI.service.ImageHandler.AnimalImageHandlerService;
 import info.dylansouthard.StraysBookAPI.testutils.ExceptionAssertionRunner;
 import info.dylansouthard.StraysBookAPI.util.updaters.AnimalUpdater;
 import jakarta.transaction.Transactional;
@@ -25,10 +25,11 @@ import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
-import static info.dylansouthard.StraysBookAPI.config.DummyTestData.*;
+import static info.dylansouthard.StraysBookAPI.config.DummyTestData.defaultAnimalName;
+import static info.dylansouthard.StraysBookAPI.config.DummyTestData.generateCreateAnimalDTO;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -37,6 +38,9 @@ import static org.mockito.Mockito.doThrow;
 public class AnimalServiceIT extends BaseDBTest {
     @Autowired
     AnimalService animalService;
+
+    @Autowired
+    AnimalImageHandlerService animalImageHandlerService;
 
     @MockitoSpyBean
     private AnimalMapper spyMapper;
@@ -53,7 +57,7 @@ public class AnimalServiceIT extends BaseDBTest {
         User user = userRepository.save(DummyTestData.createUser());
         CreateAnimalDTO dto = generateCreateAnimalDTO();
 
-        AnimalDTO result = animalService.createAnimal(dto, user);
+        AnimalDTO result = animalService.createAnimal(dto, getCatImage(), user);
 
         assertAll("AnimalDTO validation",
                 () -> assertNotNull(result, "Result should not be null"),
@@ -68,6 +72,24 @@ public class AnimalServiceIT extends BaseDBTest {
         );
     }
 
+    @Test
+    public void When_CreateAnimalWithNonImage_Expect_ThrowsException() {
+        User user = userRepository.save(DummyTestData.createUser());
+        CreateAnimalDTO dto = generateCreateAnimalDTO();
+
+        ExceptionAssertionRunner.assertThrowsExceptionOfType(()-> animalService.createAnimal(dto, getNonImageFile(), user), ErrorFactory.invalidImageFormat(), "bum image format" );
+    }
+
+    @Test
+    public void When_CreateAnimalWithInvalidImage_Expect_ThrowsException() {
+
+        User user = userRepository.save(DummyTestData.createUser());
+
+        CreateAnimalDTO dto = generateCreateAnimalDTO();
+
+        ExceptionAssertionRunner.assertThrowsExceptionOfType(()-> animalService.createAnimal(dto, getInvalidImage(), user), ErrorFactory.imageProcessingError(), "bum image" );
+    }
+
     /**
      * Tests animal creation with invalid data, expecting an error.
      */
@@ -76,7 +98,7 @@ public class AnimalServiceIT extends BaseDBTest {
         User user = userRepository.save(DummyTestData.createUser());
 
         ExceptionAssertionRunner.assertThrowsExceptionOfType(
-                () -> animalService.createAnimal(null, user),
+                () -> animalService.createAnimal(null, getCatImage(), user),
                 ErrorFactory.invalidCreate(),
                 "Validate AppException details"
         );
@@ -84,11 +106,10 @@ public class AnimalServiceIT extends BaseDBTest {
         CreateAnimalDTO dto = new CreateAnimalDTO();
         dto.setName(null);
         ExceptionAssertionRunner.assertThrowsExceptionOfType(
-                () -> animalService.createAnimal(dto, user),
+                () -> animalService.createAnimal(dto, getCatImage(), user),
                 ErrorFactory.invalidCreate(),
                 "Validate Invalid AppException details"
         );
-
     }
 
     /**
@@ -103,7 +124,7 @@ public class AnimalServiceIT extends BaseDBTest {
         // Force mapper to throw an exception
         doThrow(new RuntimeException("Boom")).when(spyMapper).fromCreateAnimalDTO(any(CreateAnimalDTO.class));
 
-        ExceptionAssertionRunner.assertThrowsExceptionOfType(() -> animalService.createAnimal(dto, user), ErrorFactory.internalServerError(), "Internal server error check");
+        ExceptionAssertionRunner.assertThrowsExceptionOfType(() -> animalService.createAnimal(dto, getCatImage(), user), ErrorFactory.internalServerError(), "Internal server error check");
     }
 
     // ==========================================
@@ -237,7 +258,9 @@ public class AnimalServiceIT extends BaseDBTest {
     void updateAnimal_shouldThrow_whenAnimalNotFound() {
         Long nonexistentId = -1L;
         UpdateAnimalDTO dto = new UpdateAnimalDTO();
-        dto.setUpdates(Map.of("name", "Ghost"));
+        //todo
+
+//        dto.setUpdates(Map.of("name", "Ghost"));
 
         User dummyUser = new User();
         dummyUser.setId(1L);
@@ -258,6 +281,35 @@ public class AnimalServiceIT extends BaseDBTest {
                 "Update animal null dto"
         );
 
+    }
+
+    @Test
+    void When_UpdateAnimalImage_Then_ImageShouldUpdateAccordingToRules () {
+        User user = userRepository.save(DummyTestData.createUser());
+        CreateAnimalDTO dto = generateCreateAnimalDTO();
+        User secondUser = userRepository.save(new User("User B", "abc@abc.com"));
+        AnimalDTO animal = animalService.createAnimal(dto, getCatImage(), user);
+        Animal savedAnimal = animalRepository.findById(animal.getId()).get();
+        CareEvent _ = addAnimalAndSave(new CareEvent(CareEventType.FED, LocalDateTime.now().minusDays(5), user), savedAnimal);
+
+        String originalImgUrl = savedAnimal.getImgUrl();
+        assertTrue(animalImageHandlerService.imageExists(originalImgUrl));
+
+        ImageUpdateResponseDTO res = animalService.updateAnimalImage(animal.getId(), getCatImage(), user);
+
+        AnimalDTO resavedAnimal = animalService.fetchAnimalDetails(res.getId());
+
+        assertAll("Image update Assertions",
+                ()-> assertFalse(animalImageHandlerService.imageExists(originalImgUrl)),
+                ()-> assertTrue(animalImageHandlerService.imageExists(res.getImgUrl())),
+                ()-> assertEquals(resavedAnimal.getImgUrl(), res.getImgUrl())
+        );
+
+
+        ExceptionAssertionRunner.assertThrowsExceptionOfType(
+                ()->animalService.updateAnimalImage(resavedAnimal.getId(), getCatImage(), secondUser),
+                ErrorFactory.authForbidden(),
+                "Non primary caretaker should not be able to update image");
     }
 
     // ==========================================

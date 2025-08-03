@@ -27,8 +27,12 @@ public class SecurityConfig {
                         .requestMatchers(
                                 ApiRoutes.AUTH.BASE + "/**",
                                 "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui.html/**",
                                 "/v3/api-docs/**",
-                                "/actuator/**"
+                                "/actuator/**",
+                                "/api/debug/echo",
+                                ApiRoutes.ANIMALS.NEARBY
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, ApiRoutes.USERS.BASE + "/*" ).permitAll()
                         .requestMatchers(HttpMethod.GET, ApiRoutes.ANIMALS.BASE + "/**").permitAll()

@@ -24,8 +24,16 @@ public interface ErrorFactory {
         return of(ErrorCodes.AUTH_FORBIDDEN, ErrorMessages.AUTH_FORBIDDEN, 403);
     }
 
+    public static AppException invalidToken() {
+        return of(ErrorCodes.INVALID_TOKEN, ErrorMessages.INVALID_TOKEN, 401);
+    }
+
     public static AppException careEventsNotFound() {
         return of(ErrorCodes.CARE_EVENTS_NOT_FOUND, ErrorMessages.CARE_EVENTS_NOT_FOUND, 404);
+    }
+
+    public static AppException cannotSaveImage() {
+        return of(ErrorCodes.CANNOT_SAVE_IMAGE, ErrorMessages.CANNOT_SAVE_IMAGE, 500);
     }
 
     public static AppException couldNotDelete() {
@@ -80,12 +88,32 @@ public interface ErrorFactory {
         return of(ErrorCodes.ITEM_EXISTS, ErrorMessages.ITEM_EXISTS, 409);
     }
 
+    public static AppException missingImage() {
+        return of(ErrorCodes.MISSING_IMAGE, ErrorMessages.MISSING_IMAGE, 400);
+    }
+
+    public static AppException imageProcessingError() {
+        return of(ErrorCodes.IMAGE_PROCESSING_ERROR, ErrorMessages.IMAGE_PROCESSING_ERROR, 500);
+    }
+
+    public static AppException invalidImageFormat() {
+        return of(ErrorCodes.INVALID_IMAGE_FORMAT, ErrorMessages.INVALID_IMAGE_FORMAT, 400);
+    }
+
+    public static AppException missingDeviceId() {
+        return of(ErrorCodes.MISSING_DEVICE_ID, ErrorMessages.MISSING_DEVICE_ID, 400);
+    }
+
     public static AppException noVaccinationFound() {
         return of(ErrorCodes.NO_VACCINATION_FOUND, ErrorMessages.NO_VACCINATION_FOUND, 404);
     }
 
     public static AppException recentCareEventExists() {
         return of(ErrorCodes.RECENT_CARE_EVENT_EXISTS, ErrorMessages.RECENT_CARE_EVENT_EXISTS, 429);
+    }
+
+    public static AppException unknownProvider() {
+        return of(ErrorCodes.UNKNOWN_PROVIDER, ErrorMessages.UNKNOWN_PROVIDER, 400);
     }
 
     public static AppException uploadError() {
@@ -96,16 +124,14 @@ public interface ErrorFactory {
         return of(ErrorCodes.USER_NOT_FOUND, ErrorMessages.USER_NOT_FOUND, 404);
     }
 
-    public static AppException missingImage() {
-        return of(ErrorCodes.MISSING_IMAGE, ErrorMessages.MISSING_IMAGE, 400);
-    }
-
     public static final Map<String, Supplier<AppException>> errorMap = Map.ofEntries(
         Map.entry("ANIMAL_NOT_FOUND", ErrorFactory::animalNotFound),
         Map.entry("ANIMAL_NOT_ON_WATCHLIST", ErrorFactory::animalNotOnWatchlist),
         Map.entry("AUTH", ErrorFactory::auth),
         Map.entry("AUTH_FORBIDDEN", ErrorFactory::authForbidden),
+        Map.entry("INVALID_TOKEN", ErrorFactory::invalidToken),
         Map.entry("CARE_EVENTS_NOT_FOUND", ErrorFactory::careEventsNotFound),
+        Map.entry("CANNOT_SAVE_IMAGE", ErrorFactory::cannotSaveImage),
         Map.entry("COULD_NOT_DELETE", ErrorFactory::couldNotDelete),
         Map.entry("DELETE_VERIFIED_STERILIZATION_EVENT", ErrorFactory::deleteVerifiedSterilizationEvent),
         Map.entry("DUPLICATE_VACCINATION_EVENT", ErrorFactory::duplicateVaccinationEvent),
@@ -119,11 +145,15 @@ public interface ErrorFactory {
         Map.entry("INVALID_VERIFICATION", ErrorFactory::invalidVerification),
         Map.entry("INVALID_UPDATE", ErrorFactory::invalidUpdate),
         Map.entry("ITEM_EXISTS", ErrorFactory::itemExists),
+        Map.entry("MISSING_IMAGE", ErrorFactory::missingImage),
+        Map.entry("IMAGE_PROCESSING_ERROR", ErrorFactory::imageProcessingError),
+        Map.entry("INVALID_IMAGE_FORMAT", ErrorFactory::invalidImageFormat),
+        Map.entry("MISSING_DEVICE_ID", ErrorFactory::missingDeviceId),
         Map.entry("NO_VACCINATION_FOUND", ErrorFactory::noVaccinationFound),
         Map.entry("RECENT_CARE_EVENT_EXISTS", ErrorFactory::recentCareEventExists),
+        Map.entry("UNKNOWN_PROVIDER", ErrorFactory::unknownProvider),
         Map.entry("UPLOAD_ERROR", ErrorFactory::uploadError),
-        Map.entry("USER_NOT_FOUND", ErrorFactory::userNotFound),
-        Map.entry("MISSING_IMAGE", ErrorFactory::missingImage)
+        Map.entry("USER_NOT_FOUND", ErrorFactory::userNotFound)
     );
 
     static AppException getErrorOfType(String code) {

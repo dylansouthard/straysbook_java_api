@@ -1,13 +1,13 @@
 package info.dylansouthard.StraysBookAPI.model.friendo;
 
 import info.dylansouthard.StraysBookAPI.model.CareEvent;
-import info.dylansouthard.StraysBookAPI.model.notification.Notification;
 import info.dylansouthard.StraysBookAPI.model.SterilizationStatus;
 import info.dylansouthard.StraysBookAPI.model.Vaccination;
 import info.dylansouthard.StraysBookAPI.model.enums.AnimalType;
 import info.dylansouthard.StraysBookAPI.model.enums.ConditionType;
 import info.dylansouthard.StraysBookAPI.model.enums.SexType;
 import info.dylansouthard.StraysBookAPI.model.enums.StatusType;
+import info.dylansouthard.StraysBookAPI.model.notification.Notification;
 import info.dylansouthard.StraysBookAPI.model.shared.GeoSchema;
 import info.dylansouthard.StraysBookAPI.model.user.User;
 import jakarta.persistence.*;
@@ -25,7 +25,6 @@ import java.util.Set;
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter @Setter
-@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Animal extends Friendo {
 
     @Column(nullable = false)

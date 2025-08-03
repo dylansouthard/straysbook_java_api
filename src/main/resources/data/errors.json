@@ -27,12 +27,26 @@
     },
     "status": 403
   },
+  "INVALID_TOKEN": {
+    "message": {
+      "en": "The token is invalid or has expired.",
+      "th": "โทเค็นไม่ถูกต้องหรือหมดอายุแล้ว"
+    },
+    "status": 401
+  },
   "CARE_EVENTS_NOT_FOUND": {
     "message": {
       "en": "No care events found.",
       "th": "No care events found."
     },
     "status": 404
+  },
+  "CANNOT_SAVE_IMAGE": {
+    "message": {
+      "en": "The image could not be saved. Please try again.",
+      "th": "ไม่สามารถบันทึกรูปภาพได้ โปรดลองอีกครั้ง"
+    },
+    "status": 500
   },
   "COULD_NOT_DELETE": {
     "message": {
@@ -76,7 +90,6 @@
     },
     "status": 500
   },
-
   "INTERNAL_SERVER_ERROR": {
     "message": {
       "en": "An unexpected error occurred.",
@@ -126,6 +139,34 @@
     },
     "status": 409
   },
+  "MISSING_IMAGE": {
+    "message": {
+      "en": "Image is required for this action.",
+      "th": "จำเป็นต้องมีรูปภาพสำหรับการดำเนินการนี้"
+    },
+    "status": 400
+  },
+  "IMAGE_PROCESSING_ERROR": {
+    "message": {
+      "en": "An error occurred while processing the image. ",
+      "th": "เกิดข้อผิดพลาดขณะประมวลผลภาพ"
+    },
+    "status": 500
+  },
+  "INVALID_IMAGE_FORMAT": {
+    "message": {
+      "en": "The uploaded file is not in a supported image format.",
+      "th": "ไฟล์ที่อัปโหลดไม่ใช่รูปภาพที่รองรับ"
+    },
+    "status": 400
+  },
+  "MISSING_DEVICE_ID": {
+    "message": {
+      "en": "Device ID is required.",
+      "th": "จำเป็นต้องมีรหัสอุปกรณ์"
+    },
+    "status": 400
+  },
   "NO_VACCINATION_FOUND": {
     "message": {
       "en": "No vaccination found with the given id, so it could not be removed.",
@@ -140,6 +181,13 @@
     },
     "status": 429
   },
+  "UNKNOWN_PROVIDER": {
+    "message": {
+      "en": "The authentication provider is not recognized.",
+      "th": "ไม่รู้จักผู้ให้บริการการยืนยันตัวตนนี้"
+    },
+    "status": 400
+  },
   "UPLOAD_ERROR": {
     "message": {
       "en": "Failed to upload or convert the image. Please try again.",
@@ -153,12 +201,5 @@
       "th": "ไม่พบบัญชีผู้ใช่นี้"
     },
     "status": 404
-  },
-  "MISSING_IMAGE": {
-    "message": {
-      "en": "Image is required for this action.",
-      "th": "จำเป็นต้องมีรูปภาพสำหรับการดำเนินการนี้"
-    },
-    "status": 400
   }
 }

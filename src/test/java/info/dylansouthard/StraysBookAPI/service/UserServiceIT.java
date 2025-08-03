@@ -28,11 +28,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.BeanWrapper;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 @Transactional
 public class UserServiceIT extends BaseDBTest {
 
@@ -104,7 +106,7 @@ public class UserServiceIT extends BaseDBTest {
     @Test
     public void When_DeletingUser_Expect_UserAndAuthTokensDeleted() {
         User user = userRepository.save(DummyTestData.createUser());
-        authTokenService.generateRefreshToken(user, "device123");
+        authTokenService.generateRefreshToken(user, "device123", null);
         List<AuthToken> presentTokens = authTokenRepository.findByUserId(user.getId());
         userService.deleteUser(user.getId());
         List<AuthToken> tokens = authTokenRepository.findByUserId(user.getId());

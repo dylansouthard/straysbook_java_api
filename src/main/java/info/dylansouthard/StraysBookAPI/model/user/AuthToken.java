@@ -34,6 +34,9 @@ public class AuthToken {
     @Column(nullable = false)
     private String deviceId;
 
+    @Column(name = "previous_refresh_token", nullable = true)
+    private String previousRefreshToken;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name="user_id", nullable = false)
     private User user;

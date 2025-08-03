@@ -72,10 +72,23 @@ public class CareEvent extends UserRegisteredDBEntity {
         createNotification();
     }
 
+    public CareEvent(CareEventType type, LocalDateTime date, User registeredBy, List<Animal> animals) {
+        super(registeredBy);
+        this.type = type;
+        this.date = date;
+        for (Animal animal : animals) {
+            addAnimal(animal);
+        }
+        registeredBy.getCareEvents().add(this);
+        createNotification();
+    }
+
+
     public CareEvent(CareEventType type, User registeredBy) {
         super(registeredBy);
         this.type = type;
         this.date = LocalDateTime.now();
+
         registeredBy.getCareEvents().add(this);
         createNotification();
     }
@@ -84,7 +97,7 @@ public class CareEvent extends UserRegisteredDBEntity {
         super(registeredBy);
         this.type = type;
         for (Animal animal : animals) {
-            animal.getCareEvents().add(this);
+            addAnimal(animal);
         }
         createNotification();
     }
@@ -115,8 +128,4 @@ public class CareEvent extends UserRegisteredDBEntity {
             notification.setCareEvent(null);
         }
     }
-
-
-
-
 }

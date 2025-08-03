@@ -16,7 +16,7 @@ import java.util.Set;
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter @Setter
-@EqualsAndHashCode(callSuper = true, exclude = {"animals", "usersWatching", "careEvents"})
+//@EqualsAndHashCode(callSuper = true, exclude = {"animals", "usersWatching", "careEvents"})
 public class Litter extends Friendo {
 
     @OneToMany(mappedBy = "litter", cascade = CascadeType.PERSIST)

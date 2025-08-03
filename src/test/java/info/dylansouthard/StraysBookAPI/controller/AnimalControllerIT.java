@@ -1,21 +1,27 @@
 package info.dylansouthard.StraysBookAPI.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
 import info.dylansouthard.StraysBookAPI.cases.AnimalUpdateTestCase;
+import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
+import info.dylansouthard.StraysBookAPI.config.DummyTestData;
 import info.dylansouthard.StraysBookAPI.constants.ApiRoutes;
+import info.dylansouthard.StraysBookAPI.dto.careEvent.CreateSimpleCareEventDTO;
+import info.dylansouthard.StraysBookAPI.dto.friendo.AnimalDTO;
 import info.dylansouthard.StraysBookAPI.dto.friendo.CreateAnimalDTO;
 import info.dylansouthard.StraysBookAPI.errors.AppException;
 import info.dylansouthard.StraysBookAPI.errors.ErrorCodes;
 import info.dylansouthard.StraysBookAPI.errors.ErrorFactory;
 import info.dylansouthard.StraysBookAPI.errors.ErrorMessages;
+import info.dylansouthard.StraysBookAPI.model.CareEvent;
 import info.dylansouthard.StraysBookAPI.model.enums.AnimalType;
+import info.dylansouthard.StraysBookAPI.model.enums.CareEventType;
 import info.dylansouthard.StraysBookAPI.model.enums.SexType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;
 import info.dylansouthard.StraysBookAPI.model.shared.GeoSchema;
 import info.dylansouthard.StraysBookAPI.model.user.User;
 import info.dylansouthard.StraysBookAPI.repository.AnimalRepository;
 import info.dylansouthard.StraysBookAPI.repository.UserRepository;
+import info.dylansouthard.StraysBookAPI.service.AnimalService;
 import info.dylansouthard.StraysBookAPI.testutils.ExceptionAssertionRunner;
 import info.dylansouthard.StraysBookAPI.testutils.TestSecurityUtil;
 import info.dylansouthard.StraysBookAPI.util.updaters.AnimalUpdater;
@@ -27,9 +33,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +63,9 @@ public class AnimalControllerIT extends BaseDBTest {
     @Autowired
     private AnimalRepository animalRepository;
 
+    @Autowired
+    private AnimalService animalService;
+
     @Test
     public void test_CreateAnimal_WithInjectedUser() throws Exception {
         User user = userRepository.save(createUser());
@@ -63,10 +74,19 @@ public class AnimalControllerIT extends BaseDBTest {
         TestSecurityUtil.authenticateTestUser(user);
 
         CreateAnimalDTO dto = generateCreateAnimalDTO();
+        MockMultipartFile jsonPart = new MockMultipartFile(
+                "body",
+                "",
+                "application/json",
+                objectMapper.writeValueAsBytes(dto)
+        );
+
+
         String json = objectMapper.writeValueAsString(dto);
-        mockMvc.perform(post(ApiRoutes.ANIMALS.CREATE)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
+        mockMvc.perform(multipart(ApiRoutes.ANIMALS.CREATE)
+                        .file(jsonPart)
+                        .file(getCatImage())
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
                 .andExpect(status().isCreated());
     }
 
@@ -111,7 +131,7 @@ public class AnimalControllerIT extends BaseDBTest {
     public void When_InvalidCoordinatesProvided_Expect400Error() throws Exception {
         // Test 1: Missing lat param
         mockMvc.perform(get(ApiRoutes.ANIMALS.NEARBY)
-                        .param("lon", "135.3415"))  // ❌ No lat
+                        .param("lon", "135.3415"))
                 .andDo(print())
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCodes.INVALID_COORDINATES))
@@ -119,18 +139,32 @@ public class AnimalControllerIT extends BaseDBTest {
 
         // Test 2: Missing lon param
         mockMvc.perform(get(ApiRoutes.ANIMALS.NEARBY)
-                        .param("lat", "34.7385"))  // ❌ No lon
+                        .param("lat", "34.7385"))
                 .andDo(print())
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCodes.INVALID_COORDINATES))
                 .andExpect(jsonPath("$.message").value(ErrorMessages.INVALID_COORDINATES));
 
         // Test 3: Both missing
-        mockMvc.perform(get(ApiRoutes.ANIMALS.NEARBY))  // ❌ No lat/lon
+        mockMvc.perform(get(ApiRoutes.ANIMALS.NEARBY))
                 .andDo(print())
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCodes.INVALID_COORDINATES))
                 .andExpect(jsonPath("$.message").value(ErrorMessages.INVALID_COORDINATES));
+    }
+
+    @Test
+    @Transactional
+    public void When_FetchingCareEventsForAnimal_Expect_CareEventReturned() throws Exception {
+        User user = userRepository.save(createUser());
+        Animal animal = createAnimalWithCareEvents(user);
+
+        mockMvc.perform(get(ApiRoutes.ANIMALS.BASE + "/" + animal.getId() + "/care-events")
+                        .param("page", "0")
+                        .param("pageSize", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content.length()").value(3));
     }
 
     /**
@@ -197,7 +231,45 @@ public class AnimalControllerIT extends BaseDBTest {
             AppException exception = ErrorFactory.getErrorOfType(testCase.getThrowsError());
             ExceptionAssertionRunner.assertThrowsExceptionOfType(result, exception);
         }
+    }
 
+    @Test
+    @Transactional
+    public void When_UpdateAnimalImage_AnimalImageUpdated() throws Exception {
+        User user = userRepository.save(DummyTestData.createUser());
+        CreateAnimalDTO dto = generateCreateAnimalDTO();
+        AnimalDTO animal = animalService.createAnimal(dto, getCatImage(), user);
+        Animal savedAnimal = animalRepository.findById(animal.getId()).get();
+        CareEvent _ = addAnimalAndSave(new CareEvent(CareEventType.FED, LocalDateTime.now().minusDays(5), user), savedAnimal);
+        TestSecurityUtil.authenticateTestUser(user);
+
+        mockMvc.perform(multipart(org.springframework.http.HttpMethod.PATCH, ApiRoutes.ANIMALS.IMAGE, animal.getId())
+                        .file(getCatImage())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .with(TestSecurityUtil.testUser(user)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(animal.getId()))
+                .andExpect(jsonPath("$.name").value(animal.getName()))
+                .andExpect(jsonPath("$.imgUrl").exists());
+    }
+
+    @Test
+    @Transactional
+    public void When_AddCareEvent_Expect_CareEventAdded() throws Exception {
+        User user = userRepository.save(DummyTestData.createUser());
+        TestSecurityUtil.authenticateTestUser(user);
+        Animal animal = animalRepository.save(DummyTestData.createAnimal());
+        CreateSimpleCareEventDTO dto = constructSimpleCEDTO(null);
+
+        String json = objectMapper.writeValueAsString(dto);
+
+        mockMvc.perform(post(ApiRoutes.ANIMALS.BASE + "/" + animal.getId() + "/care-events")
+                        .with(TestSecurityUtil.testUser(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isCreated()) // adjust this if you return 200 or something else
+                .andExpect(jsonPath("$.type").value("FED"))
+                .andExpect(jsonPath("$.animals[0].id").value(animal.getId()));
     }
 
     @Test

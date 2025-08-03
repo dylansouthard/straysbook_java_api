@@ -22,4 +22,14 @@ public interface FileStorageService {
      * @return true if deleted, false otherwise
      */
     boolean delete(String path);
+
+    /**
+     * Checks if a file exists at the given path.
+     *
+     * @param path the path or identifier of the file
+     * @return true if the file exists, false otherwise
+     */
+    boolean fileExists(String path);
+
+
 }

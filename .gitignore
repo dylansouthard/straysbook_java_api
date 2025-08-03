@@ -62,3 +62,5 @@ build/
 
 # Java class files
 *.class
+uploads/*
+src/main/resources/application-local.properties

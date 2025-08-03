@@ -1,9 +1,6 @@
 package info.dylansouthard.StraysBookAPI.service;
 
-import info.dylansouthard.StraysBookAPI.dto.friendo.AnimalDTO;
-import info.dylansouthard.StraysBookAPI.dto.friendo.AnimalSummaryDTO;
-import info.dylansouthard.StraysBookAPI.dto.friendo.CreateAnimalDTO;
-import info.dylansouthard.StraysBookAPI.dto.friendo.UpdateAnimalDTO;
+import info.dylansouthard.StraysBookAPI.dto.friendo.*;
 import info.dylansouthard.StraysBookAPI.dto.user.UserSummaryMinDTO;
 import info.dylansouthard.StraysBookAPI.errors.AppException;
 import info.dylansouthard.StraysBookAPI.errors.ErrorFactory;
@@ -17,7 +14,10 @@ import info.dylansouthard.StraysBookAPI.repository.AnimalRepository;
 import info.dylansouthard.StraysBookAPI.repository.UserRepository;
 import info.dylansouthard.StraysBookAPI.rules.update.AnimalUpdateRule;
 import info.dylansouthard.StraysBookAPI.rules.update.UpdateRuleLoader;
+import info.dylansouthard.StraysBookAPI.service.ImageHandler.AnimalImageHandlerService;
 import info.dylansouthard.StraysBookAPI.util.updaters.AnimalUpdater;
+import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ import java.util.Map;
 
 import static info.dylansouthard.StraysBookAPI.util.CareEventWeightUtil.weightCareEvent;
 
-
+@Slf4j
 @Service
 public class AnimalService {
     @Autowired
@@ -40,6 +40,8 @@ public class AnimalService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private AnimalImageHandlerService animalImageHandlerService;
     @Autowired
     private AnimalMapper animalMapper;
 
@@ -50,28 +52,33 @@ public class AnimalService {
     private CareEventService careEventService;
     @Autowired
     private CareEventMapper careEventMapper;
+   
 
-
-    public AnimalDTO createAnimal(CreateAnimalDTO createDTO, MultipartFile image, User user){
+    @Transactional
+    public AnimalDTO createAnimal(CreateAnimalDTO createDTO, MultipartFile image, User user) {
         if (createDTO == null) {
             throw ErrorFactory.invalidCreate();
         }
+        User managedUser = userRepository.findById(user.getId())
+                .orElseThrow(ErrorFactory::auth);
 
-        if (image == null || image.isEmpty()) throw ErrorFactory.missingImage();
-
-
-
+        String imgURL = animalImageHandlerService.handleImageUpload(image);
 
         try {
             Animal animal = animalMapper.fromCreateAnimalDTO(createDTO);
-            animal.setRegisteredBy(user);
+            animal.setImgUrl(imgURL);
+            animal.setRegisteredBy(managedUser);
             Animal savedAnimal = animalRepository.save(animal);
-            user.addWatchedAnimal(animal);
-            userRepository.save(user);
+            managedUser.addWatchedAnimal(animal);
+            userRepository.save(managedUser);
             return animalMapper.toAnimalDTO(savedAnimal);
         } catch (DataIntegrityViolationException e) {
+            log.error(e.getMessage(), e);
+            animalImageHandlerService.deleteImage(imgURL);
             throw ErrorFactory.invalidCreate();
         } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            animalImageHandlerService.deleteImage(imgURL);
             throw ErrorFactory.internalServerError();
         }
     }
@@ -84,26 +91,30 @@ public class AnimalService {
         return animals.stream().map(animalMapper::toAnimalSummaryDTO).toList();
     }
 
-
+    @Transactional
     public AnimalDTO fetchAnimalDetails(Long id) {
        Animal animal = fetchAnimalById(id);
 
         try {
             AnimalDTO animalDTO = animalMapper.toAnimalDTO(animal);
+
             List<CareEvent> recentCareEvents = careEventService.getAllRecentCareEventsByAnimalId(id);
+
             UserSummaryMinDTO primaryCareTaker = getPrimaryCaretaker(recentCareEvents, animal);
 
-            animalDTO.setRecentCareEvents(recentCareEvents.stream().map(careEventMapper::toCareEventSummaryDTO).toList());
+//            animalDTO.setRecentCareEvents(recentCareEvents.stream().map(careEventMapper::toCareEventSummaryDTO).toList());
             animalDTO.setPrimaryCaretaker(primaryCareTaker);
 
             return animalDTO;
 
         } catch (Exception e) {
+            log.error(e.getMessage(), e);
             throw ErrorFactory.internalServerError();
         }
     }
 
     public AnimalDTO updateAnimal(Long animalId, UpdateAnimalDTO updateDTO, User user) {
+
         if (updateDTO == null) throw ErrorFactory.invalidParams();
 
         Animal animal = animalRepository.findById(animalId)
@@ -126,6 +137,7 @@ public class AnimalService {
 
                 AnimalUpdateRule rule = rules.get(key);
                 if (rule == null || !rule.isValid(newValue)) continue;
+
                 numValidUpdates++;
 
                 Object currentValue = AnimalUpdater.getCurrentValue(animal, key);
@@ -138,13 +150,37 @@ public class AnimalService {
 
             if (numValidUpdates == 0) throw ErrorFactory.invalidParams();
             if (numAuthorizedUpdates == 0) throw ErrorFactory.authForbidden();
-           Animal updatedAnimal = animalRepository.save(animal);
+            Animal updatedAnimal = animalRepository.save(animal);
             AnimalDTO animalDTO = animalMapper.toAnimalDTO(updatedAnimal);
             animalDTO.setPrimaryCaretaker(primaryCaretaker);
             return animalDTO;
         } catch (AppException e) {
             throw e;
         } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            throw ErrorFactory.internalServerError();
+        }
+    }
+
+    public ImageUpdateResponseDTO updateAnimalImage(Long animalId, MultipartFile image, User user) {
+
+        Animal animal = animalRepository.findByActiveId(animalId).orElseThrow(ErrorFactory::animalNotFound);
+
+        UserSummaryMinDTO primaryCaretaker = getPrimaryCaretaker(animal);
+
+        if (!canUpdateAsPrimaryCaretaker(user, primaryCaretaker)) throw ErrorFactory.authForbidden();
+
+        String imgURL = animalImageHandlerService.handleImageUpload(image);
+
+        String originalImage = animal.getImgUrl();
+        try {
+            animal.setImgUrl(imgURL);
+            animalRepository.save(animal);
+           if (originalImage != null && !originalImage.isEmpty()) animalImageHandlerService.deleteImage(originalImage);
+           return new ImageUpdateResponseDTO(animal.getId(), animal.getName(), animal.getImgUrl());
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            animalImageHandlerService.deleteImage(imgURL);
             throw ErrorFactory.internalServerError();
         }
     }
@@ -158,18 +194,24 @@ public class AnimalService {
             animal.setRemoveAt(LocalDateTime.now().plusDays(30));
             animalRepository.save(animal);
         } catch (Exception e) {
+            log.error(e.getMessage(), e);
             throw ErrorFactory.internalServerError();
         }
     }
 
+    @Transactional
     public UserSummaryMinDTO getPrimaryCaretaker(List<CareEvent> events, Animal animal) {
         if (events.isEmpty()) return null;
 
         Map<User, Integer> caretakerScores = new HashMap<>();
 
+        User createdUser = animal.getRegisteredBy();
+
+        LocalDateTime createdDate = animal.getCreatedAt();
+
         //  New animal bonus
-        if (animal.getCreatedAt().isAfter(LocalDateTime.now().minusDays(30)) && animal.getRegisteredBy() != null) {
-            caretakerScores.merge(animal.getRegisteredBy(), 5, Integer::sum);
+        if (createdDate.isAfter(LocalDateTime.now().minusDays(30)) && createdUser != null) {
+            caretakerScores.merge(createdUser, 5, Integer::sum);
         }
 
         // Score all care events
@@ -215,11 +257,9 @@ public class AnimalService {
         return getPrimaryCaretaker(recentCareEvents, animal);
     }
 
-    private Boolean canUpdateAsPrimaryCaretaker(User user, UserSummaryMinDTO primaryCaretaker) {
+    private boolean canUpdateAsPrimaryCaretaker(User user, UserSummaryMinDTO primaryCaretaker) {
         return primaryCaretaker == null || primaryCaretaker.getId().equals(user.getId());
     }
-
-
 
     private Animal fetchAnimalById(Long id) {
         if (id == null) {
@@ -228,5 +268,4 @@ public class AnimalService {
         return animalRepository.findById(id)
                 .orElseThrow(ErrorFactory::animalNotFound);
     }
-
 }

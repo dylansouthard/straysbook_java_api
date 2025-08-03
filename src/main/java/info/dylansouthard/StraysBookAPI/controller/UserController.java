@@ -79,7 +79,7 @@ public class UserController {
         return ResponseEntity.ok(updated);
     }
 
-    @PatchMapping(ApiRoutes.USERS.WATCHLIST)
+    @PatchMapping(ApiRoutes.USERS.MY_WATCHLIST)
     @Operation(summary = "Update the current user's profile ", description = "Requires authentication.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Watchlist updated successfully"),
@@ -90,14 +90,12 @@ public class UserController {
             @ApiResponse(responseCode = "500", description = "Server error. Error Code: INTERNAL_SERVER_ERROR")
     })
     public ResponseEntity<UserPrivateDTO> updateWatchlist(
-            @PathVariable Long id,
             @Valid @RequestBody UpdateWatchlistDTO updateDTO,
             @AuthenticationPrincipal User user
     ) {
         if (user == null) throw ErrorFactory.auth();
-        if (!user.getId().equals(id)) throw ErrorFactory.authForbidden();
         if (updateDTO.getAnimalId() == null) throw ErrorFactory.invalidParams();
-        UserPrivateDTO updated = userService.updateWatchlist(id, updateDTO.getAnimalId());
+        UserPrivateDTO updated = userService.updateWatchlist(user.getId(), updateDTO.getAnimalId());
         return ResponseEntity.ok(updated);
     }
 

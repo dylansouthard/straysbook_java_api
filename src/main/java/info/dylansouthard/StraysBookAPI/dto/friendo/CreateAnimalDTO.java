@@ -13,6 +13,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
+@Schema(name = "CreateAnimalDTO", description = "DTO for creating an animal")
 public class CreateAnimalDTO extends CreateFriendoDTO {
     @Schema(
             description = "Sex of the animal",

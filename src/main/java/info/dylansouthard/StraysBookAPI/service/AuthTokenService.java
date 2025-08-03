@@ -15,6 +15,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.time.ZoneId;
 import java.util.Date;
 import java.util.Iterator;
 
+@Slf4j
 @Service
 public class AuthTokenService {
     @Autowired
@@ -38,16 +40,21 @@ public class AuthTokenService {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
-    private final long ACCESS_EXPIRATION = 30 * 60;
+    private final long ACCESS_EXPIRATION = 300 * 60;
     private final long REFRESH_EXPIRATION = 30 * 24 * 60 * 60;
 
     public AuthTokenDTO generateAccessToken(User user, String deviceId) {
-        return generateToken(user, deviceId, AuthTokenType.ACCESS, ACCESS_EXPIRATION);
-
+        return generateToken(user, deviceId, AuthTokenType.ACCESS, null, ACCESS_EXPIRATION);
     }
 
-    public AuthTokenDTO generateRefreshToken(User user, String deviceId) {
-        return generateToken(user, deviceId, AuthTokenType.REFRESH, REFRESH_EXPIRATION);
+    public AuthTokenDTO generateRefreshToken(User user, String deviceId, String previousRefreshToken) {
+        return generateToken(user, deviceId, AuthTokenType.REFRESH, previousRefreshToken, REFRESH_EXPIRATION);
+    }
+
+    public AuthTokenPairDTO generateAuthTokens (User user, String deviceId) {
+        AuthTokenDTO accessToken = generateAccessToken(user, deviceId);
+        AuthTokenDTO refreshToken = generateRefreshToken(user, deviceId, null);
+        return new AuthTokenPairDTO(accessToken, refreshToken);
     }
 
     public Long validateAccessToken(String jwt) {
@@ -72,19 +79,20 @@ public class AuthTokenService {
         }
     }
 
+    @Transactional
     public AuthTokenPairDTO refreshAccessToken(String refreshToken, String deviceId) {
         if (refreshToken == null || deviceId == null) throw ErrorFactory.invalidParams();
 
-        AuthToken existingToken = authTokenRepository.findByTokenAndDeviceId(refreshToken, deviceId)
-                .orElseThrow(ErrorFactory::authForbidden);
+        AuthToken existingToken = authTokenRepository.findRefreshToken(refreshToken, deviceId, refreshToken)
+                .orElseThrow(ErrorFactory::invalidToken);
 
         if (existingToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw ErrorFactory.authForbidden();
+            throw ErrorFactory.invalidToken();
         }
 
         User user = existingToken.getUser();
         AuthTokenDTO accessTokenDTO = generateAccessToken(user, deviceId);
-        AuthTokenDTO refreshTokenDTO = generateRefreshToken(user, deviceId);
+        AuthTokenDTO refreshTokenDTO = generateRefreshToken(user, deviceId, existingToken.getToken());
         return new AuthTokenPairDTO(accessTokenDTO, refreshTokenDTO);
     }
 
@@ -117,7 +125,7 @@ public class AuthTokenService {
         userRepository.save(fetchedUser);
     }
 
-    private AuthTokenDTO generateToken(User user, String deviceId, AuthTokenType type, long expirationSeconds) {
+    private AuthTokenDTO generateToken(User user, String deviceId, AuthTokenType type, String previousRefreshToken, long expirationSeconds) {
         if (deviceId == null || user == null) throw ErrorFactory.invalidParams();
 
         LocalDateTime issuedAt = LocalDateTime.now();
@@ -138,6 +146,7 @@ public class AuthTokenService {
                     .compact();
 
             AuthToken authToken = new AuthToken(type, token, issuedAt, expiresAt, deviceId);
+            authToken.setPreviousRefreshToken(previousRefreshToken);
             fetchedUser.addAuthToken(authToken);
 
             userRepository.save(fetchedUser);
@@ -145,7 +154,7 @@ public class AuthTokenService {
             return authTokenMapper.toAuthTokenDTO(authToken);
         }
         catch (Exception e) {
-            System.out.println("ERROR!! " + e.getMessage());
+            log.error(e.getMessage());
             throw ErrorFactory.internalServerError();
         }
     }

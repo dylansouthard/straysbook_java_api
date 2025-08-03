@@ -10,9 +10,17 @@
         "_path": "/api/animals/nearby",
         "methods": ["GET"]
       },
+      "care_events": {
+        "_path": "/api/animals/:id/care-events",
+        "methods":["GET", "POST"]
+      },
       "detail": {
         "_path": "/api/animals/:id",
         "methods": ["GET", "PATCH", "DELETE"]
+      },
+      "image": {
+        "_path": "/api/animals/:id/image",
+        "methods": ["PATCH"]
       }
     },
     "users": {
@@ -25,9 +33,13 @@
         "_path": "/api/users/me",
         "methods": ["GET", "PATCH", "DELETE"]
       },
+      "my_watchlist": {
+        "_path": "/api/users/me/watchlist",
+        "methods": ["GET", "PATCH"]
+      },
       "watchlist": {
         "_path": "/api/users/:id/watchlist",
-        "methods": ["GET", "PATCH"]
+        "methods": ["GET"]
       }
     },
     "auth": {
@@ -47,6 +59,14 @@
       "revoke_all": {
         "_path": "/api/auth/revoke-all",
         "methods": ["DELETE"]
+      },
+      "oauth": {
+        "_path": "/api/auth/:provider",
+        "methods": ["GET"]
+      },
+      "oauth_callback": {
+        "_path": "/api/auth/:provider/callback",
+        "methods": ["GET"]
       }
     },
     "notifications": {

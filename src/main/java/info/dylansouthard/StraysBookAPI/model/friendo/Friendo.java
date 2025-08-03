@@ -4,7 +4,6 @@ import info.dylansouthard.StraysBookAPI.model.base.UserRegisteredDBEntity;
 import info.dylansouthard.StraysBookAPI.model.enums.AnimalType;
 import info.dylansouthard.StraysBookAPI.model.shared.GeoSchema;
 import jakarta.persistence.*;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +12,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter @Setter
 @MappedSuperclass
-@EqualsAndHashCode(callSuper = true)
+//@EqualsAndHashCode(callSuper = true)
 public abstract class Friendo extends UserRegisteredDBEntity {
     @Column(name="animal_type",nullable = false)
     @Enumerated(EnumType.STRING)

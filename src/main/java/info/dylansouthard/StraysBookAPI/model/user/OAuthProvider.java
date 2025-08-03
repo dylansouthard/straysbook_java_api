@@ -31,4 +31,5 @@ public class OAuthProvider {
         this.provider = provider;
         this.providerUserId = providerUserId;
     }
+
 }

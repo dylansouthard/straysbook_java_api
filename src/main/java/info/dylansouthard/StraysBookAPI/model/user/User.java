@@ -19,7 +19,6 @@ import java.util.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter @Setter
-@EqualsAndHashCode(callSuper = true, exclude = {"watchedAnimals", "careEvents", "watchedLitters"})
 public class User extends DBEntity {
 
     @Column(nullable = false)
@@ -73,6 +72,7 @@ public class User extends DBEntity {
         if (this.oAuthProviders.stream().anyMatch(p->p.getProvider().equals(provider.getProvider()))){
             throw new DuplicateOAuthProviderException();
         }
+
         this.oAuthProviders.add(provider);
         provider.setUser(this);
     }

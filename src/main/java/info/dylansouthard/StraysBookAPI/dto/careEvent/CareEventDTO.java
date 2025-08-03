@@ -32,11 +32,4 @@ public class CareEventDTO extends CareEventSummaryDTO {
     )
     private Set<AnimalSummaryDTO> animals = new HashSet<>();
 
-    @Schema(
-            description = "Optional notes or comments about the Care Event",
-            example = "Animal showed improvement after treatment.",
-            nullable = true,
-            requiredMode = Schema.RequiredMode.NOT_REQUIRED
-    )
-    private String notes;
 }

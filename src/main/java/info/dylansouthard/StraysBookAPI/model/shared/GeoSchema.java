@@ -29,14 +29,6 @@ public class GeoSchema {
 @JsonIgnore
     private Point location;
 
-//    @JsonProperty("location")
-//    public Map<String, Double> getLocationMap() {
-//        return Map.of(
-//                "latitude", getLatitude(),
-//                "longitude", getLongitude()
-//        );
-//    }
-
     @JsonIgnore
     public Point getLocation() {
         return location;
@@ -45,6 +37,7 @@ public class GeoSchema {
     public GeoSchema(double latitude, double longitude) {
         this.location = createPoint(latitude, longitude);
     }
+
 
     private Point createPoint(double latitude, double longitude) {
         GeometryFactory geometryFactory = new GeometryFactory();
@@ -64,5 +57,23 @@ public class GeoSchema {
     @JsonProperty("longitude")
     public double getLongitude() {
         return location != null ? location.getX() : 0;
+    }
+
+    @JsonProperty("latitude")
+    public void setLatitude(double latitude) {
+        if (this.location == null) {
+            this.location = createPoint(latitude, 0);
+        } else {
+            this.location = createPoint(latitude, getLongitude());
+        }
+    }
+
+    @JsonProperty("longitude")
+    public void setLongitude(double longitude) {
+        if (this.location == null) {
+            this.location = createPoint(0, longitude);
+        } else {
+            this.location = createPoint(getLatitude(), longitude);
+        }
     }
 }

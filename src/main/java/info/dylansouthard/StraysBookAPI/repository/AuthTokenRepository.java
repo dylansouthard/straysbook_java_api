@@ -23,6 +23,18 @@ public interface AuthTokenRepository extends JpaRepository<AuthToken, Long> {
 
     Optional<AuthToken> findByTokenAndDeviceId(String token, String deviceId);
 
+    @Query("""
+        SELECT t FROM AuthToken t
+        WHERE t.type = 'REFRESH'
+        AND t.deviceId = :deviceId
+        AND (t.token = :token OR t.previousRefreshToken = :previousRefreshToken)
+        """)
+    Optional<AuthToken> findRefreshToken(
+            @Param("token") String token,
+            @Param("deviceId") String deviceId,
+            @Param("previousRefreshToken") String previousRefreshToken
+    );
+
     List<AuthToken> findByUserId(Long userId);
 
 }

@@ -9,23 +9,35 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 
 @MappedSuperclass
 @ToString
 @Getter @Setter
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public abstract class DBEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @EqualsAndHashCode.Include
-    private Long id;
+    protected Long id;
 
     @CreationTimestamp
     @Column(updatable = false)
     protected LocalDateTime createdAt;
 
     @UpdateTimestamp
-    private LocalDateTime lastUpdated;
+    protected LocalDateTime lastUpdated;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof DBEntity that)) return false;
+        return id != null && id.equals(that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
 }

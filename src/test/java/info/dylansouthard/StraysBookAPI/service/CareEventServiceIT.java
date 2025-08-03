@@ -1,9 +1,14 @@
 package info.dylansouthard.StraysBookAPI.service;
 
 import info.dylansouthard.StraysBookAPI.common.BaseDBTest;
+import info.dylansouthard.StraysBookAPI.config.DummyTestData;
+import info.dylansouthard.StraysBookAPI.dto.careEvent.CareEventDTO;
+import info.dylansouthard.StraysBookAPI.dto.careEvent.CreateSimpleCareEventDTO;
+import info.dylansouthard.StraysBookAPI.dto.common.PaginatedResponseDTO;
 import info.dylansouthard.StraysBookAPI.model.CareEvent;
 import info.dylansouthard.StraysBookAPI.model.enums.CareEventType;
 import info.dylansouthard.StraysBookAPI.model.friendo.Animal;
+import info.dylansouthard.StraysBookAPI.model.notification.Notification;
 import info.dylansouthard.StraysBookAPI.model.user.User;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
@@ -13,8 +18,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
-import static info.dylansouthard.StraysBookAPI.config.DummyTestData.*;
+import static info.dylansouthard.StraysBookAPI.config.DummyTestData.createAnimal;
+import static info.dylansouthard.StraysBookAPI.config.DummyTestData.createUser;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
@@ -44,6 +51,42 @@ public class CareEventServiceIT extends BaseDBTest {
                 () -> assertFalse(fetchedCareEvents.contains(careEventFour), "Should NOT include careEventFour (not linked to animal)"),
                 () -> assertEquals(2, fetchedCareEvents.size(), "Should fetch exactly 2 care events")
         );
+    }
+
+    @Transactional
+    @Test
+    public void When_CreateSimpleCareEvent_Expect_ProperCareEventsReturned() {
+        User user = userRepository.saveAndFlush(createUser());
+        Animal animal = animalRepository.saveAndFlush(createAnimal());
+        LocalDateTime specifiedDate = LocalDateTime.now().minusDays(20);
+        CreateSimpleCareEventDTO createDTO = constructSimpleCEDTO(specifiedDate);
+
+        CareEventDTO savedEvent = careEventService.createSimpleCareEvent(createDTO, animal.getId(), user.getId());
+        Animal fetchedAnimal = animalRepository.findById(animal.getId()).get();
+        Set<Notification> notifications = fetchedAnimal.getAssociatedNotifications();
+
+        assertAll("simple care event assertions",
+                ()->assertEquals(1, savedEvent.getAnimals().size()),
+                ()->assertEquals(specifiedDate, savedEvent.getDate()),
+                ()->assertEquals("some notes", savedEvent.getNotes()),
+                ()->assertEquals(CareEventType.FED, savedEvent.getType()),
+                ()->assertEquals(1, fetchedAnimal.getCareEvents().size()),
+                ()->assertEquals(1, notifications.size())
+        );
+    }
+
+    @Transactional
+    @Test
+    public void When_FetchCareEventById_Expect_ProperCareEventsReturned() {
+        User user = userRepository.saveAndFlush(DummyTestData.createUser());
+        Animal animal = createAnimalWithCareEvents(user);
+
+        PaginatedResponseDTO<CareEventDTO> careEvents = careEventService.getCareEventsForAnimal(animal.getId(), null, null);
+
+
+        assertAll("Care Events for Animal Asseertion",
+                ()->assertEquals(3, careEvents.getContent().size())
+                );
     }
 
 }

@@ -62,11 +62,11 @@ public class AuthTokenControllerIT extends BaseDBTest {
         public void When_RefreshToken_Expect_NewAccessTokenReturned() throws Exception {
             User user = userRepository.save(DummyTestData.createUser());
             String deviceId = "device123";
-            AuthTokenDTO refreshToken = authTokenService.generateRefreshToken(user, deviceId);
+            AuthTokenDTO refreshToken = authTokenService.generateRefreshToken(user, deviceId, null);
 
             mockMvc.perform(post(ApiRoutes.AUTH.REFRESH)
-                            .param("deviceId", deviceId)
-                            .param("refreshToken", refreshToken.getToken()))
+                            .param("device_id", deviceId)
+                            .param("refresh_token", refreshToken.getToken()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.accessToken").exists())
                     .andExpect(jsonPath("$.accessToken.type").value("ACCESS"))
@@ -79,8 +79,8 @@ public class AuthTokenControllerIT extends BaseDBTest {
         @Test
         public void When_RevokeAllTokens_Expect_NoTokensRemain() throws Exception {
             User user = userRepository.save(DummyTestData.createUser());
-            authTokenService.generateRefreshToken(user, "device1");
-            authTokenService.generateRefreshToken(user, "device2");
+            authTokenService.generateRefreshToken(user, "device1", null);
+            authTokenService.generateRefreshToken(user, "device2", null);
 
             TestSecurityUtil.authenticateTestUser(user);
 
@@ -92,7 +92,7 @@ public class AuthTokenControllerIT extends BaseDBTest {
         @Test
         public void When_RevokeTokenForDevice_Expect_TokenRemoved() throws Exception {
             User user = userRepository.save(DummyTestData.createUser());
-            authTokenService.generateRefreshToken(user, "device123");
+            authTokenService.generateRefreshToken(user, "device123", null);
 
             TestSecurityUtil.authenticateTestUser(user);
 

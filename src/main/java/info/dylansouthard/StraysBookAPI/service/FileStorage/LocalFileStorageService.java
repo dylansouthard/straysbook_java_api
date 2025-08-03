@@ -17,6 +17,10 @@ public class LocalFileStorageService implements FileStorageService {
     private String baseDir;
     private String baseUrl;
 
+    private File getFileAtLocalPath (String path) {
+        return new File(baseDir, path.replace(baseUrl + "/", ""));
+    }
+
     @Override
     public String save(byte[] data, String filename) throws IOException {
         File file = new File(baseDir, filename);
@@ -30,8 +34,14 @@ public class LocalFileStorageService implements FileStorageService {
     }
 
     @Override
-    public boolean delete(String path) {
-        File file = new File(baseDir, path.replace(baseUrl + "/", ""));
+    public boolean delete(String imgUrl) {
+        File file = getFileAtLocalPath(imgUrl);
         return file.exists() && file.delete();
+    }
+
+    @Override
+    public boolean fileExists(String imgUrl) {
+        File file = getFileAtLocalPath(imgUrl);
+        return file.exists();
     }
 }

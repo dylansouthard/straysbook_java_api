@@ -12,12 +12,14 @@ import info.dylansouthard.StraysBookAPI.testutils.ExceptionAssertionRunner;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 @Transactional
 public class AuthTokenServiceIT extends BaseDBTest {
 
@@ -34,14 +36,14 @@ public class AuthTokenServiceIT extends BaseDBTest {
     @Test
     public void When_GeneratingRefreshTokenForValidUser_Expect_RefreshTokenGenerated() {
         User user = userRepository.save(DummyTestData.createUser());
-        AuthTokenDTO dto = authTokenService.generateRefreshToken(user, "abc123");
+        AuthTokenDTO dto = authTokenService.generateRefreshToken(user, "abc123", null);
         assertEquals(AuthTokenType.REFRESH, dto.getType(), "Should be of type refresh");
     }
 
     @Test
     public void When_ValidRefreshTokenProvided_Expect_NewAccessToken() {
         User user = userRepository.save(DummyTestData.createUser());
-        AuthTokenDTO refreshToken = authTokenService.generateRefreshToken(user, "device123");
+        AuthTokenDTO refreshToken = authTokenService.generateRefreshToken(user, "device123", null);
 
         AuthTokenPairDTO tokenPair = authTokenService.refreshAccessToken(refreshToken.getToken(), "device123");
 
@@ -64,7 +66,7 @@ public class AuthTokenServiceIT extends BaseDBTest {
 
         ExceptionAssertionRunner.assertThrowsExceptionOfType(
                 () -> authTokenService.refreshAccessToken(expired.getToken(),
-                        "device123"), ErrorFactory.authForbidden(),
+                        "device123"), ErrorFactory.invalidToken(),
                 "Expired refresh token"
         );
     }
@@ -72,8 +74,8 @@ public class AuthTokenServiceIT extends BaseDBTest {
     @Test
     public void When_RevokeAllTokensCalled_Expect_UserTokensCleared() {
         User user = userRepository.save(DummyTestData.createUser());
-        authTokenService.generateRefreshToken(user, "device1");
-        authTokenService.generateRefreshToken(user, "device2");
+        authTokenService.generateRefreshToken(user, "device1", null);
+        authTokenService.generateRefreshToken(user, "device2", null);
 
         authTokenService.revokeAllTokensForUser(user);
         // Ensure tokens are removed from DB
@@ -87,8 +89,8 @@ public class AuthTokenServiceIT extends BaseDBTest {
     @Test
     public void When_RevokeTokensForDevice_Expect_TokenRemovedFromUserAndDB() {
         User user = userRepository.save(DummyTestData.createUser());
-        AuthTokenDTO token1 = authTokenService.generateRefreshToken(user, "device1");
-        AuthTokenDTO token2 = authTokenService.generateRefreshToken(user, "device2");
+        AuthTokenDTO token1 = authTokenService.generateRefreshToken(user, "device1", null);
+        AuthTokenDTO token2 = authTokenService.generateRefreshToken(user, "device2", null);
 
         authTokenService.revokeTokensForDevice(user, "device1");
 
